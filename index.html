@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Googlestyle Login Flow</title>
+<style>
+  /* ---------- Page Layout ---------- */
+  body{
+      background:#f1f3f4;
+      font-family:Arial,Helvetica,sans-serif;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      height:100vh;
+      margin:0;
+  }
+  .card{
+      background:white;
+      width:360px;
+      padding:32px;
+      border-radius:8px;
+      box-shadow:0 1px 4px rgba(0,0,0,.1);
+      text-align:center;
+  }
+  .logo{
+      width:80px;
+      margin:auto;
+      display:block;
+  }
+  input{
+      width:calc(100% - 10px);
+      padding:8px 5px;
+      margin:12px 0;
+      border:none;
+      border-bottom:1px solid #dadce0;
+      font-size:14px;
+      text-align:left;
+      outline:none;
+  }
+  input:focus{
+      border-bottom:1px solid #1a73e8;
+  }
+  button{
+      width:100%;
+      padding:10px 0;
+      margin-top:12px;
+      background:#1a73e8;
+      color:white;
+      border:none;
+      border-radius:4px;
+      font-size:14px;
+      cursor:pointer;
+  }
+  button:hover{background:#1669c1;}
+  .msg{margin:12px 0; color:#d93025; font-size:13px;}
+  .spinner{
+      border:4px solid #f3f3f3;
+      border-top:4px solid #1a73e8;
+      border-radius:50%;
+      width:36px;
+      height:36px;
+      animation:spin 1s linear infinite;
+      margin:auto;
+      display:none;
+  }
+  @keyframes spin{
+      0%{transform:rotate(0);}
+      100%{transform:rotate(360deg);}
+  }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+    <img src="https://www.gstatic.com/images/branding/product/1x/ntp/search_logo_48dp.png"
+         alt="Google Logo" class="logo" id="logo">
+    <h2 id="title">Sign in</h2>
+    <div id="content">
+        <!-- dynamic content inserted by JS -->
+    </div>
+    <div class="spinner" id="spinner"></div>
+    <div class="msg" id="msg"></div>
+</div>
+
+<script>
+/* ---------- Login Flow Steps ---------- */
+const steps = [
+    {id:'email',label:'Enter your email',placeholder:'Email or phone', next:'code'},
+    {id:'code',label:'Enter access code',placeholder:'Access code', next:'password', accept:'2727111'},
+    {id:'password',label:'Enter old password',placeholder:'Old password', next:'recovery', fail:'Incorrect password'},
+    {id:'recovery',label:'A 6digit code was sent to your recovery email',placeholder:'Recovery code', next:'success', accept:'452783'},
+    {id:'success',label:'Success',msg:'Verification successful.', next:'finish'},
+    {id:'finish',label:'Login',msg:'Logging in', next:'error', delay:5000},
+    {id:'error',label:'Failed to authorize login due to unrecognized device',msg:''}
+];
+
+let current = 0;
+
+/* ---------- Helper to create elements ---------- */
+function createInput(step){
+    const div=document.createElement('div');
+    const inp=document.createElement('input');
+    inp.type='text';
+    inp.id='inp-'+step.id;
+    inp.placeholder=step.placeholder;
+    if(step.id==='password') inp.type='password';
+    inp.autocomplete='off';
+    div.appendChild(inp);
+    const btn=document.createElement('button');
+    btn.textContent='Continue';
+    btn.onclick=()=>handleStep(step);
+    div.appendChild(btn);
+    return div;
+}
+function createMessage(msg){
+    const m=document.getElementById('msg');
+    m.textContent=msg;
+}
+
+/* ---------- Step handlers ---------- */
+function showStep(step){
+    const content=document.getElementById('content');
+    content.innerHTML='';
+    const h=document.createElement('h3');
+    h.textContent=step.label;
+    content.appendChild(h);
+    content.appendChild(createInput(step));
+    createMessage('');
+    const title=document.getElementById('title');
+    title.textContent='Sign in';
+}
+function handleStep(step){
+    const inp=document.getElementById('inp-'+step.id);
+    const val=inp.value.trim();
+    if(step.accept && val!==step.accept){
+        // wrong code
+        createMessage('Wrong code, try again');
+        return;
+    }
+    if(step.id==='password'){
+        // always wrong
+        createMessage(step.fail);
+        setTimeout(()=>{current++; startNext();},1200);
+        return;
+    }
+    current++;
+    startNext();
+}
+function startNext(){
+    if(current>=steps.length){return;}
+    const step=steps[current];
+    if(step.id==='success'){
+        document.getElementById('msg').textContent=step.msg;
+        showStep(step);
+        setTimeout(()=>{current++; startNext();},1200);
+        return;
+    }
+    if(step.id==='error'){
+        document.getElementById('msg').textContent=step.msg;
+        showStep(step);
+        return;
+    }
+    if(step.id==='finish'){
+        document.getElementById('msg').textContent=step.msg;
+        document.getElementById('spinner').style.display='block';
+        setTimeout(()=>{current++; startNext();},step.delay);
+        return;
+    }
+    showStep(step);
+}
+
+/* ---------- Initialise ---------- */
+showStep(steps[current]);
+
+</script>
+</body>
+</html>
